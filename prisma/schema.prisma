@@ -77,6 +77,10 @@ model Task {
   listingId String?
   listing   Listing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
 
+  /// Set when another system (the CRM) filed the request through
+  /// POST /api/requests. Unique, so a retried call never files it twice.
+  externalKey String? @unique
+
   @@index([listingId])
 }
 
