@@ -1,4 +1,5 @@
 import { logout } from "@/server/logout";
+import { reviewQueueWhere } from "@/lib/review-queue";
 import { ManagerNav } from "@/components/manager-nav";
 import { ManagerNewTaskToolbar } from "@/components/manager-new-task-toolbar";
 import { prisma } from "@/lib/prisma";
@@ -13,12 +14,7 @@ export default async function ManagerLayout({
 }) {
   const [taskRequestCount, supportCount, droneCount, admins, projects] =
     await Promise.all([
-      prisma.task.count({
-        where: {
-          reviewStatus: "PENDING_REVIEW",
-          creator: { role: "AGENT" },
-        },
-      }),
+      prisma.task.count({ where: reviewQueueWhere }),
       prisma.task.count({
         where: {
           reviewStatus: "APPROVED",
