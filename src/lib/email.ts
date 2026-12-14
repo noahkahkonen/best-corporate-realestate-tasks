@@ -80,7 +80,17 @@ export async function sendEmail(
   to: string[],
   content: EmailContent,
 ): Promise<void> {
-  const recipients = to.filter((address) => address.trim().length > 0);
+  // One email per address: two accounts can share an address (differing only in
+  // letter case), and each used to get its own copy.
+  const seen = new Set<string>();
+  const recipients = to
+    .map((address) => address.trim())
+    .filter((address) => {
+      const key = address.toLowerCase();
+      if (!address || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   if (recipients.length === 0) return;
 
   if (!resend) {

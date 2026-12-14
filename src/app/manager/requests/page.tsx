@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { reviewQueueWhere } from "@/lib/review-queue";
 import { requireRole } from "@/lib/auth-helpers";
 import { ManagerPendingRequestCard } from "@/components/manager-pending-request-card";
 
@@ -8,10 +9,7 @@ export default async function ManagerRequestsPage() {
   await requireRole(["MANAGER"]);
   const [pending, admins] = await Promise.all([
     prisma.task.findMany({
-      where: {
-        reviewStatus: "PENDING_REVIEW",
-        creator: { role: "AGENT" },
-      },
+      where: reviewQueueWhere,
       include: {
         creator: true,
         project: true,

@@ -5,6 +5,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { clampPriority, PRIORITY_DEFAULT } from "@/lib/priority";
 import { notifyManagersOfRequest } from "@/lib/notifications";
+import { reviewQueueWhere } from "@/lib/review-queue";
 
 /**
  * POST /api/requests: the CRM files a task request without a browser session.
@@ -161,6 +162,15 @@ export async function POST(request: Request) {
   }
 
   const taskId = task.id;
+  // Mail only what the manager's queue will show: read the new request back
+  // through the queue's own filter, so the email and the site can't diverge.
+  const inQueue = await prisma.task.count({
+    where: { AND: [{ id: taskId }, reviewQueueWhere] },
+  });
+  if (!inQueue) {
+    console.error(`[api/requests] ${taskId} is not in the review queue; no email sent`);
+    return fail(500, "The request was saved but is not in the review queue; no email was sent.");
+  }
   after(() => notifyManagersOfRequest(taskId, "new"));
   for (const p of paths) revalidatePath(p, "layout");
 
