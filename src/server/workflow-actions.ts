@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import type { ExecutionStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { reviewQueueWhere } from "@/lib/review-queue";
 import { requireRole } from "@/lib/auth-helpers";
 import { parsePriorityFromForm } from "@/lib/priority";
 import {
@@ -209,15 +210,17 @@ export async function managerCreateApprovedTask(formData: FormData) {
   revalidateAll();
 }
 
-/** Pending review queue is only for tasks submitted by agents */
+/**
+ * A task waiting in the manager's review queue: an agent's own request, or one
+ * the CRM filed (as the manager account in CRM_API_USER_EMAIL, with an
+ * externalKey). Same filter as the queue itself (reviewQueueWhere), so anything
+ * the queue shows can be approved, sent back for changes, or denied.
+ */
 async function pendingAgentTask(id: string) {
-  const task = await prisma.task.findUnique({
-    where: { id },
+  return prisma.task.findFirst({
+    where: { AND: [{ id }, reviewQueueWhere] },
     include: { creator: true },
   });
-  if (!task || task.reviewStatus !== "PENDING_REVIEW") return null;
-  if (!task.creatorId || task.creator?.role !== "AGENT") return null;
-  return task;
 }
 
 /** Manager: approve and assign to an admin */
